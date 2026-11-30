@@ -1,0 +1,67 @@
+# Introduction
+
+## Context
+
+JiM project, X-minute accessibility to essential facilities in with non-motorised modes of transportation, comparing European cities
+Aim: a unified processing chain to create comparable accessibility indicators from different data sources covering separate geographical contexts
+
+## Pipeline
+
+Result: a R pipeline allowing for
+- Importing data on the pedestrian and bike infrastructure network, local population, and facility locations
+- Calculating optimal routes to local facilities with this data
+- Storing these routes in origin-destination matrices
+- Calculating indicators of accessibility in X minutes with non-motorised modes
+ 
+# Data
+
+## Transport network 
+
+The transport network (OpenStreetMap) and the routing algorithm (Open Source Routing Machine)
+
+## Grid of origin locations
+
+The grid describing the local population and locating origin locations (Eurostat)
+
+## Database of destination facilities 
+
+The facility database (several data sources filtered and refactored into a common ontology)
+ 
+# Description of the pipeline
+
+## Coding for reuse 
+
+Design principles of a modular, reproducible and generalisable pipeline (main script and configurating settings)
+
+## Preprocessing the OSM Data
+
+## Snapping of the origin and destination points to the road network
+
+## Creating OD matrices
+
+## Extracting data from the OD Matrices
+
+Question: 15-minutes threshold = set in place in the code, but would be relevant to strengthen the adaptability of the pipeline to let the user choose the threshold(s) for the extraction
+
+## Computing and visualising X-minutes accessibility indexes
+
+1. Amenity Statistics
+
+- Cost to access at least 1 facility of each type
+- Number of facility types accessible within 15 minutes
+- Number of facilities accessible within 15 minutes
+
+Distances converted into travel times with average speed chosen by the user to model the mobility of specific population groups
+
+2. X-minute Statistics
+
+- Percentage of residents within X-minutes
+- Percentage of sub-groups of residents within X-minutes
+- Population-weighted Mean and Median
+ 
+# Conclusion and potential for further developments
+
+Strengthening the analysis of accessibility with alternatives to the car by taking including routing with public transportation (Ullès and Le Texier in RZine)
+
+Mentioning the grid creation procedure with disaggregation of socio-economic datasets into the population grid à improvement location accuracy through a correction with cadastral data (paper written by Paolo)
+
