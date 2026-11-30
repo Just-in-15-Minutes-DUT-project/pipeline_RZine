@@ -2,18 +2,27 @@
 
 ## Context
 
-JiM project, X-minute accessibility to essential facilities in with non-motorised modes of transportation, comparing European cities
-Aim: a unified processing chain to create comparable accessibility indicators from different data sources covering separate geographical contexts
+JiM project, X-minute accessibility to essential facilities with non-motorised modes of transportation, comparing European cities
+
+Within the "mapping accessibility" objective of this project, the aim was to create comparable accessibility indicators on the cities under study. Reaching comparability from different data sources covering separate geographical contexts required a unified methodology applied in a single processing chain.
 
 ## Pipeline
 
-Result: a R pipeline allowing for
-- Importing data on the pedestrian and bike infrastructure network, local population, and facility locations
-- Calculating optimal routes to local facilities with this data
-- Storing these routes in origin-destination matrices
-- Calculating indicators of accessibility in X minutes with non-motorised modes
+The result of this work is a R pipeline, which allows, for each city under study:
+- To import data on the pedestrian and bike infrastructure network, local population, and facility locations
+- To calculate optimal routes to local facilities with this data
+- To store these routes in origin-destination matrices
+- To calculate indicators of accessibility in X minutes with non-motorised modes
  
 # Data
+
+Input data is required for the processing chain, separated into 4 files:
+- Data describing the transport network
+- A grid of origin locations, describing the local population
+- A facility database
+- A layer containing the perimeter of the area under study
+
+For each city, these datasets are created from separate sources, being filtered and standardised into the data structure expected by the pipeline.
 
 ## Transport network 
 
@@ -29,7 +38,17 @@ The facility database (several data sources filtered and refactored into a commo
  
 # Description of the pipeline
 
-## Coding for reuse 
+## Coding for reuse
+
+```{r}
+#| fig-cap: "Conceptual diagram of the pipeline"
+#| echo: fenced
+#| fig-width: 10 
+#| label: fig-1
+
+knitr::include_graphics("figures/pipeline.drawio.png")
+```
+
 
 Design principles of a modular, reproducible and generalisable pipeline (main script and configurating settings)
 
