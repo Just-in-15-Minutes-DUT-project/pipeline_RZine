@@ -2,85 +2,174 @@
 
 ## Context
 
-JiM project, X-minute accessibility to essential facilities with non-motorised modes of transportation, comparing European cities
+In context of rising fuel costs and heightened sustainability imperatives, accessibility to essential services by *proximity* has become a focus in transport policy. Urban models like the 15-Minute City (15MC) have generated renewed interest for spatial planning practices strengthening the ability of people to meet their daily needs in the near area of their homes. The *Just in 15 Minutes* (JiM) project, a DUT-funded project, aims at investigating how the 15MC can serve as a tool for planning accessibility to proximity services within a social justice perspective. As a cooperative effort between European research teams, one of its aims is to conduct a systematic mapping of x-minute accessibility to proximity services in several European cities. The object of this paper is to present a processing chain allowing for such a comparison.
 
-Within the "mapping accessibility" objective of this project, the aim was to create comparable accessibility indicators on the cities under study. Reaching comparability from different data sources covering separate geographical contexts required a unified methodology applied in a single processing chain.
+Within this objective, the aim was to create accessibility indicators allowing for comparison of the cities under study. This involved creating similarly formatted datasets from different data sources covering separate geographical contexts, as well as a unified methodology applied in a single processing chain.
 
 ## Pipeline
 
 The result of this work is a R pipeline, which allows, for each city under study:
-- To import data on the pedestrian and bike infrastructure network, local population, and facility locations
-- To calculate optimal routes to local facilities with this data
-- To store these routes in origin-destination matrices
-- To calculate indicators of accessibility in X minutes with non-motorised modes
- 
+
+- To import and process data on the pedestrian and bike infrastructure network, local population, and facility locations;
+
+- To calculate optimal routes between simulated dwelling locations and local facilities, and store them in origin-destination (OD) matrices;
+
+- To create common indicators of accessibility in X minutes with non-motorised modes over the areas under study.
+
+```{r}
+#| fig-cap: "Diagram of the accessibility measurement methodology"
+#| echo: fenced
+#| fig-width: 1
+#| label: fig-1
+
+knitr::include_graphics("figures/conceptual_diagram_itineraries.drawio.png")
+```
+
+The example in this paper will centre on three cities studies within the JiM project: Grenoble (France), Sabadell (Spain) and Malmö (Sweden)\*. However, this pipeline can be used to create similar indicators on any area covered by a OpenStreetMap network of sufficient quality, and tailored to any adequately formatted dataset of locations of essential facilities.
+
+\**This working version describes only the data sources used for Grenoble*
+
 # Data
 
-Input data is required for the processing chain, separated into 4 files:
-- Data describing the transport network
-- A grid of origin locations, describing the local population
-- A facility database
-- A layer containing the perimeter of the area under study
+The input data required for the processing chain is separated into 4 files:
 
-For each city, these datasets are created from separate sources, being filtered and standardised into the data structure expected by the pipeline.
+- A file describing the transport network;
 
-## Transport network 
+- A vector layer containing a grid of origin locations, describing the local population;
 
-The transport network (OpenStreetMap) and the routing algorithm (Open Source Routing Machine)
+- A vector layer containing a nomenclature of facility locations;
+
+- A vector layer containing the perimeter of the area under study.
+
+This section describes how to obtain the data and format it into the files expected by the processing chain, irrespective of what the area of interest might be.
+
+## Transport network
+
+To calculate optimal routes between dwellings and facilities, the pipeline uses the routing program Open Source Routing Machine (OSRM). Being based on a pre-existing network model, the OpenStreetMap (OSM) network, OSRM requires relatively little data preparation.
+
+### Routing with OSRM
+
+Once transformed into a graph, each edge is characterised by semantic information which impacts routing behaviour: the graph is *directed* (each edge has a distinguished direction) and *weighted* (each edge has a value representing the cost of crossing it), as is the example on Figure 1. The direction and weight of each edge is further associated with specific modes of transportation. For instance, edges representing sidewalks are forbidden to cars, while highways are forbidden to bicycles; many city streets are commonly one-way for cars but two-way for bicycles. Furthermore, on a given edge, different modes may travel at different speeds, implying different associated costs.
+
+```{r}
+#| fig-cap: "Directed weighted graph, by Pluke (add citation)"
+#| echo: fenced
+#| fig-width: 5
+#| label: fig-2
+
+knitr::include_graphics("figures/CPT-Graphs-directed-weighted.svg")
+```
+
+Within OSRM, the travel behaviour of different modes is simulated with scripts called “profiles”, which leverage the semantic information to create different itineraries depending on the mode (Figure 3). When querying OSRM, the user needs to specify the unit of cost (distance or time), but also the mode.
+
+```{r}
+#| fig-cap: "OSRM itineraries to the Faculty of Geography of Université Grenoble Alpes, with different profiles"
+#| echo: fenced
+#| fig-width: 6
+#| label: fig-3
+
+knitr::include_graphics("figures/routing_osrm_profiles.png")
+```
+
+### Speeding up the process with Docker
+
+When a project requires a large number of routing operations, the processing time increases considerably. To reduce this time, it is highly recommended to set up a link between your machine and OSRM servers so you can run OSRM on your computer.
+
+The software Docker allows to run programs such as OSRM within a virtual container simulating a server on your computer. The routing requests generated by R are sent to the container instead of the remote OSRM servers, sidestepping the time loss incurred from a massive number of slow http requests. Modules 1 (creating the graph) and 3 (routing) of the pipeline are designed to set up this link: the only action required from you is to download Docker and have its engine running while using the pipeline. Each time OSRM is required, a function will check whether it is installed and running, and will prevent the user from continuing if it is not.
+
+### Obtaining and sectioning the OSM data
+
+Data on the OSM network is required in two formats:
+
+- a pbf file, used to create the graph on which OSRM runs (module 3);
+
+- a gpkg file, used to optionally snap origin locations to the network (module 2).
+
+This data can be obtained from [Geofabrik](https://download.geofabrik.de/). Navigating into the list of subregions allows to download the osm.pbf and gpkg files corresponding to the area of interest. If the smallest available subregion is too large, it may however be preferable to section the files, to avoid running OSRM on a needlessly large graph. [BBBike](https://extract.bbbike.org/) allows to obtain OSM extracts on a custom area in various formats, including pbf and gpkg (Figure 4).
+
+```{r}
+#| fig-cap: "Extracting the OSM network of the Grenoble urban region with BBBike"
+#| echo: fenced
+#| fig-width: 6
+#| label: fig-4
+
+knitr::include_graphics("figures/bbbike.png")
+```
 
 ## Grid of origin locations
 
-The grid describing the local population and locating origin locations (Eurostat)
+The origin locations used for routing are the simulated locations of private dwellings. The pipeline requires a layer of polygons, the centroids of which are used as the starting points for itineraries. The spatial resolution of the grid used thus determines the spatial resolution of the indicators obtained. Furthermore, analyses crossing accessibility measurements with geographic or socio-economic variables require corresponding data at the same resolution\*.
 
-## Database of destination facilities 
+In this example, we use a grid prepared from a [dataset describing population distribution across the EU](https://ec.europa.eu/eurostat/web/gisco/geodata/grids) provided by Eurostat at a resolution of 100 m. To strengthen its quality, this distribution was corrected in each city using the local cadastre, and socio-economic data from lower resolution datasets was disaggregated using this corrected population distribution\*\*. For Grenoble, the socio-economic variables were obtained from the Filosofi and IRIS datasets, both produced by Insee *(specific reference to be added)*. 
 
-The facility database (several data sources filtered and refactored into a common ontology)
- 
+\**The current version of the pipeline available on GitHub does not use socio-economic data. The published version will include the calculation of aggregate statistics measuring the level accessibility of specific population groups*.  
+
+\*\**Following a methodology that will be the subject of a separate paper*.
+
+## Database of destination facilities
+
+The destinations used for routing are the locations of local facilities, formatted into a nomenclature with two levels: general categories which represent an essential need to be satisfied (eg: health, leisure...), as well as types of facilities subdividing those categories, which meet these needs. Provided that the facilities are classified in this format, the pipeline adapts to any set of facilities provided by the user.
+
+An analysis of accessibility across multiple cities involves curating a common ontology of facilities, which serves as a common answer to the question "accessibility *to what*?". This ontology  aims for comparability, and is challenged in this objective by varying data availability in different areas, as well as the varying ways the same need is met in different cultural and geographical contexts. The methodological choices underpinning this ontology are thus crucial in determining if the indicators created have any meaning at all.
+
+In this example, we use an ontology centred on five general categories: health, grocery shopping, education, leisure, green spaces (Figure to be added). In the case of Grenoble, data on green spaces was extracted from selected tags in OSM, while the rest of the facilities were obtained from selected types within the Permanent Database of Facilities, a general dataset of geolocalized facilities complied by Insee from multiple data sources created by relevant public institutions.
+
 # Description of the pipeline
 
 ## Coding for reuse
 
 ```{r}
-#| fig-cap: "Conceptual diagram of the pipeline"
+#| fig-cap: "Detailed conceptual diagram of the pipeline"
 #| echo: fenced
 #| fig-width: 10 
-#| label: fig-1
+#| label: fig-7
 
-knitr::include_graphics("figures/pipeline.drawio.png")
+knitr::include_graphics("figures/pipeline_complex_diagram_RZINE.png")
 ```
 
-
-Design principles of a modular, reproducible and generalisable pipeline (main script and configurating settings)
+*In this part, we describe the design principles of a modular, reproducible and generalisable pipeline (explaining the main script and the first step of settings configuration)*
 
 ## Preprocessing the OSM Data
 
-## Snapping of the origin and destination points to the road network
+*In this part, we explain the purpose of module 1, which set up osrm-backend with Docker to create the graph from the pbd file, as well as accelerate the routing calculations*
+
+## Snapping the origins to the network
+
+*In this part, we detail the purpose of module 2, which optionally snaps the origin locations to the road network. OSRM does it itself before routing, but without a maximum snapping distance (points are snapped to the closest piece of road, however far it might be). Doing it manually beforehand allows to set a maximum distance where origins are considered inaccessible.*
 
 ## Creating OD matrices
 
+*In this part, we describe how the routing is done by module 3 with the parameters selected by the user*
+
 ## Extracting data from the OD Matrices
 
-Question: 15-minutes threshold = set in place in the code, but would be relevant to strengthen the adaptability of the pipeline to let the user choose the threshold(s) for the extraction
+*In this part, we describe the extraction of data from the OD matrices in module 4, as a preliminary for creating indicators*
+
+*The 15-minutes threshold is set in place in the code, but it would be relevant to strengthen the adaptability of the pipeline by letting the user choose the threshold(s) for extraction when configurating the settings*
 
 ## Computing and visualising X-minutes accessibility indexes
 
-1. Amenity Statistics
+*In this part, we describe the indicators created from the OD data (module 5), and visualise them with ggplot maps (module 6) and geovizualisations.*
 
-- Cost to access at least 1 facility of each type
-- Number of facility types accessible within 15 minutes
-- Number of facilities accessible within 15 minutes
+*In the current commit, only proximity indicators are created. Work is being carried out to generalise modules 4 (extraction), 5 and 6 to create a wider variety of indicators*
 
-Distances converted into travel times with average speed chosen by the user to model the mobility of specific population groups
+1.  Amenity Statistics
 
-2. X-minute Statistics
+- Cost to access at least 1 facility of each type *(currently implemented)*
+- Number of facility types accessible within 15 minutes *(currently implemented)*
+- Number of facilities accessible within 15 minutes *(WIP)*
+- Gravity indicator *(WIP)*
 
-- Percentage of residents within X-minutes
-- Percentage of sub-groups of residents within X-minutes
-- Population-weighted Mean and Median
- 
+*Distances are converted into travel times with an average speed chosen by the user to model the mobility behaviour of specific population groups.*
+
+2.  X-minute Statistics
+
+- Percentage of residents within X-minutes *(WIP)*
+- Percentage of sub-groups of residents within X-minutes *(WIP)*
+- Population-weighted Mean and Median *(WIP)*
+
 # Conclusion and potential for further developments
 
-Strengthening the analysis of accessibility with alternatives to the car by taking including routing with public transportation (Ullès and Le Texier in RZine)
+*Strengthening the analysis of accessibility with alternatives to the car by taking including routing with public transportation (substituting OSRM with OTP --\> Ullès and Le Texier)*
 
-Mentioning the grid creation procedure with disaggregation of socio-economic datasets into the population grid à improvement location accuracy through a correction with cadastral data (paper written by Paolo)
-
+*Mentioning the grid creation procedure with disaggregation of socio-economic datasets into the population grid --\> improvement of location accuracy through a correction with cadastral data (Paolo's paper)*

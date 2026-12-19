@@ -25,7 +25,7 @@ author:
     
 keywords: [accessibility, pipeline, R, reproductibility, comparability]
 abstract: |
-     Modéle de mise en page Quarto pour la revue Rzine, qui permet de publier sur des méthodes de SHS, mises en application avec R. Plus d'informations sur [https://rzine.fr](https://rzine.fr).
+     This paper presents a ready-to-use R-pipeline to create indicators of spatial accessibility to local services. This pipeline and the methodology that underpins it stem from the work of a European team. As such, importance is placed upon the objective of creating meaningful and comparable indicators over different areas. The pipeline is modular, with significant setting confirguration by the user, and can be used on any study area, provided the data required is available and formatted accordingly. An example is shown centering on the cities of Grenoble (France), Sabadell (Spain) and Malmö (Sweden).
 
 draft: true # set to false once the build is running
 published: false 
